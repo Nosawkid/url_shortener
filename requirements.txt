@@ -1,0 +1,5 @@
+fastapi
+alembic
+sqlalchemy
+psycopg2
+python-dotenv
