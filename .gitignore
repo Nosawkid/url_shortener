@@ -7,3 +7,6 @@ __pycache__/
 ./app/models/__pycache__
 ./app/__pycache__
 ./__pycache__
+# Python cache files
+__pycache__/
+*.py[cod]
