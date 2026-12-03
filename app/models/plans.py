@@ -1,6 +1,7 @@
 from app.database import Base
 from sqlalchemy import  String, Integer
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column,relationship
+from app.models.subscriptions import Subscription
 
 
 
@@ -22,5 +23,8 @@ class Plans(Base):
         Integer,
         default = 25
     )
+
+    subscriptions: Mapped[list["Subscription"]] = relationship("Subscription")
+
 
    
