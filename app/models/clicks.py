@@ -9,7 +9,7 @@ class Click(Base):
     __tablename__ = "clicks"
 
     url_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("clicks.id"),
+        ForeignKey("urls.id"),
         nullable=False
     )
 
@@ -24,5 +24,7 @@ class Click(Base):
     browser: Mapped[str] = mapped_column(
         String(255)
     )
+
+
 
     
