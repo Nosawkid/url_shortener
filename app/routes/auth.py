@@ -9,6 +9,7 @@ from app.helpers.auth import hash_password,authenticate_user, create_access_toke
 from config import SECRET_KEY_EXPIRY_MINUTES
 from datetime import timedelta
 from sqlalchemy.exc import IntegrityError
+from fastapi.security import OAuth2PasswordRequestForm
 
 router = APIRouter(prefix="/auth",tags=["Auth"])
 
@@ -55,8 +56,10 @@ def register_user(user:UserIn,db: Session = Depends(get_db)):
 
 
 @router.post("/login",response_model=LoginOut)
-def login_user(data:LoginIn, db:Session = Depends(get_db)):
-    user = authenticate_user(db,data.email.strip().lower(),data.password)
+def login_user(request:OAuth2PasswordRequestForm = Depends(), db:Session = Depends(get_db)):
+    email = request.username.strip().lower()
+    password = request.password
+    user = authenticate_user(db,email,password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
