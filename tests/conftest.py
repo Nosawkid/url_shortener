@@ -1,3 +1,6 @@
+from uuid import uuid4
+from unittest.mock import Mock
+from app.redis_client import get_redis
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
@@ -48,9 +51,15 @@ def client(db_session):
             request_session.close()
 
     app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.pop(get_db, None)
+    cache = Mock()
+    cache.get.return_value = None
+    app.dependency_overrides[get_redis] = lambda: cache
+    try:
+        with TestClient(app, client=(uuid4().hex, 50000)) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_redis, None)
 
 
 @pytest.fixture

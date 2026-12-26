@@ -17,9 +17,6 @@ class Click(Base):
         String(255)
     )
 
-    ip_hash: Mapped[str] = mapped_column(
-        String(255)
-    )
 
     browser: Mapped[str] = mapped_column(
         String(255)

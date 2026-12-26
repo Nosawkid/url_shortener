@@ -12,7 +12,7 @@ from app.models.urls import URL
 from app.redis_client import get_redis
 from app.schemas.urls import URLIn
 from fastapi import APIRouter, Depends,HTTPException, Request,Query
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.helpers.urls import generate_random_slug
 from app.helpers.auth import get_current_user
 from app.schemas.common import User
@@ -71,7 +71,7 @@ def _breakdown(query, column):
 
 
 @redirect_router.get("/{slug}")
-@limiter.limit("5/minute")
+@limiter.limit("120/minute")
 def redirect_to_page(slug:str,db:DB, request: Request,cache: Cache):
     cache_key = f"url:{slug}"
     cached_url = None
@@ -118,14 +118,13 @@ def redirect_to_page(slug:str,db:DB, request: Request,cache: Cache):
     user_agent = request.headers.get("user-agent","")
     parsed = parse_user_agent(user_agent)
     browser = parsed.family if parsed else "Unknown"
-    ip_address = request.client.host
-    click = Click(url_id = url_id,origin_country = country_code, ip_hash = ip_address,browser = browser)
+    click = Click(url_id = url_id,origin_country = country_code,browser = browser)
     db.add(click)
     try:
         db.commit()
-        db.refresh(click)
-    except:
+    except SQLAlchemyError as exc:
         db.rollback()
+        logger.error("Click write failed for URL %s (%s)", url_id, type(exc).__name__)
 
 
     return RedirectResponse(
@@ -170,7 +169,6 @@ def create_slug(request:Request,data:URLIn,user: User = Depends(get_current_user
 def get_urls(request:Request,user: CurrentUser,db:DB):
     urls = db.query(URL).filter(URL.created_by == user["id"]).all()
     slugs = [x.slug for x in urls]
-    print(slugs)
     return{
         "status":True,
         "slugs": slugs

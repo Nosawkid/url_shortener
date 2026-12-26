@@ -11,3 +11,6 @@ ua-parser[regex]
 redis
 slowapi
 qrcode[pil]
+pwdlib[argon2]
+python-multipart
+email-validator
