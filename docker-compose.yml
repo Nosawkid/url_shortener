@@ -14,6 +14,25 @@ services:
     ports:
       - 5433:5432
 
+  db-test:
+    image: postgres:17
+    container_name: uri_shortener_test_db
+    profiles: ["test"]
+    environment:
+      POSTGRES_DB: uri_shortener_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: test-only-password
+    volumes:
+      - pgdata_test:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d uri_shortener_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
 volumes:
   pgdata:
+  pgdata_test:
 
