@@ -3,8 +3,6 @@ from app.schemas.auth import UserIn, UserOut,LoginIn,LoginOut
 from sqlalchemy.orm import Session 
 from app.database import get_db
 from app.models.users import Users
-from app.models.subscriptions import Subscription
-from app.models.plans import Plans
 from app.helpers.auth import hash_password,authenticate_user, create_access_token
 from config import SECRET_KEY_EXPIRY_MINUTES
 from datetime import timedelta
@@ -29,13 +27,8 @@ def register_user(user:UserIn,db: Session = Depends(get_db)):
         db.add(new_user)
         db.flush()
 
-        plan_id = db.query(Plans).filter(Plans.plan_name == "basic").first().id
 
-        basic_subscription = Subscription(
-            plan_id = plan_id,
-            user_id = new_user.id 
-        )
-        db.add(basic_subscription)
+        
 
         db.commit()
         db.refresh(new_user)

@@ -2,7 +2,6 @@ from app.database import Base
 from sqlalchemy import  String, Integer,text
 from sqlalchemy.orm import Mapped, mapped_column,relationship
 from app.models.urls import URL
-from app.models.subscriptions import Subscription
 
 
 
@@ -28,12 +27,8 @@ class Users(Base):
         nullable=False
     )
 
-    urls_created: Mapped[int] = mapped_column(
-        Integer,
-        default = 0,
-    )
+    
 
 
     urls: Mapped[list[URL]] = relationship("URL")
 
-    subscriptions: Mapped[list[Subscription]] = relationship("Subscription")

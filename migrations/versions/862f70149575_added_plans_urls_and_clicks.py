@@ -65,7 +65,7 @@ def downgrade() -> None:
     # WARNING: constraint name is None; this directive will fail as
     # rendered.  Add a name, or use a naming convention; see
     # https://alembic.sqlalchemy.org/en/latest/naming.html
-    op.drop_constraint(None, 'users', type_='unique')
+    op.drop_constraint('users_email_key', 'users', type_='unique')
     op.drop_column('users', 'created_at')
     op.drop_column('users', 'urls_created')
     op.drop_column('users', 'hashed_password')

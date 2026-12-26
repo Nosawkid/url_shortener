@@ -32,6 +32,6 @@ def downgrade() -> None:
     # WARNING: constraint name is None; this directive will fail as
     # rendered.  Add a name, or use a naming convention; see
     # https://alembic.sqlalchemy.org/en/latest/naming.html
-    op.drop_constraint(None, 'clicks', type_='foreignkey')
+    op.drop_constraint('clicks_url_id_fkey', 'clicks', type_='foreignkey')
     op.create_foreign_key(op.f('clicks_url_id_fkey'), 'clicks', 'clicks', ['url_id'], ['id'])
     # ### end Alembic commands ###

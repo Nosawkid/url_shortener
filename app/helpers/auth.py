@@ -10,7 +10,6 @@ from jwt import PyJWTError
 from fastapi import HTTPException,status,Depends
 from fastapi.security import OAuth2PasswordBearer
 from app.database import get_db
-from app.models.plans import Plans
 
 password_hash = PasswordHash.recommended()
 oauth2_scheme = OAuth2PasswordBearer("/auth/login")
@@ -85,7 +84,6 @@ def get_current_user(token:str = Depends(oauth2_scheme),db:Session = Depends(get
     if user is None:
         raise credentials_exception
 
-    plan = db.query(Plans).filter(Plans.id == user.subscriptions[-1].plan_id).first()
 
 
     return {
@@ -93,7 +91,6 @@ def get_current_user(token:str = Depends(oauth2_scheme),db:Session = Depends(get
         "name":user.name,
         "email":user.email,
         "created_at": user.created_at,
-        "current_plan": plan.plan_name
     }
 
 
