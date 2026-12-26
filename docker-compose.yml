@@ -17,7 +17,7 @@ services:
   db-test:
     image: postgres:17
     container_name: uri_shortener_test_db
-    profiles: ["test"]
+    profiles: [ "test" ]
     environment:
       POSTGRES_DB: uri_shortener_test
       POSTGRES_USER: postgres
@@ -27,12 +27,30 @@ services:
     ports:
       - "5434:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d uri_shortener_test"]
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d uri_shortener_test" ]
       interval: 2s
       timeout: 3s
       retries: 15
 
+  redis:
+    image: redis:8-alpine
+    container_name: redis_uri_shortener
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: >
+      redis-server --maxmemory 128mb --maxmemory-policy allkeys-lfu --appendonly no --save ""
+    healthcheck:
+      test: [ "CMD-SHELL", "redis-cli ping | grep -q PONG" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
 volumes:
   pgdata:
   pgdata_test:
+  redis_data:
 

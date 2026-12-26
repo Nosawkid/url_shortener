@@ -8,3 +8,4 @@ pytest
 httpx
 pyjwt
 ua-parser[regex]
+redis
