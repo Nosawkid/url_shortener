@@ -1,7 +1,8 @@
 
-from pydantic import BaseModel
+from pydantic import BaseModel,HttpUrl
 
 
 class URLIn(BaseModel):
-    original_link:str
+    original_link:HttpUrl
+
 

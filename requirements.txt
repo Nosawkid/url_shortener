@@ -9,3 +9,5 @@ httpx
 pyjwt
 ua-parser[regex]
 redis
+slowapi
+qrcode[pil]

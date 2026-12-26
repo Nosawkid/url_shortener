@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends,HTTPException,status
+from fastapi import APIRouter, Depends,HTTPException,status,Request
 from app.schemas.auth import UserIn, UserOut,LoginIn,LoginOut
 from sqlalchemy.orm import Session 
 from app.database import get_db
@@ -8,12 +8,14 @@ from config import SECRET_KEY_EXPIRY_MINUTES
 from datetime import timedelta
 from sqlalchemy.exc import IntegrityError
 from fastapi.security import OAuth2PasswordRequestForm
+from app.limiter import limiter
 
 router = APIRouter(prefix="/auth",tags=["Auth"])
 
 
 @router.post("/register",response_model=UserOut,status_code=status.HTTP_201_CREATED)
-def register_user(user:UserIn,db: Session = Depends(get_db)):
+@limiter.limit("5/minute")
+def register_user(request:Request,user:UserIn,db: Session = Depends(get_db)):
     """Register route for a new user"""
     db_user = db.query(Users).filter(user.email.strip().lower() == Users.email).first()
     if db_user:
@@ -49,9 +51,10 @@ def register_user(user:UserIn,db: Session = Depends(get_db)):
 
 
 @router.post("/login",response_model=LoginOut)
-def login_user(request:OAuth2PasswordRequestForm = Depends(), db:Session = Depends(get_db)):
-    email = request.username.strip().lower()
-    password = request.password
+@limiter.limit("5/minute")
+def login_user(request:Request,form_data:OAuth2PasswordRequestForm = Depends(), db:Session = Depends(get_db)):
+    email = form_data.username.strip().lower()
+    password = form_data.password
     user = authenticate_user(db,email,password)
     if not user:
         raise HTTPException(
