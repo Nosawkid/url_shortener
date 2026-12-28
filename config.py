@@ -20,3 +20,4 @@ JWT_ALGORITHM=os.getenv("JWT_ALGORITHM")
 
 REDIS_URL = os.getenv("REDIS_URL")
 DOMAIN = os.getenv("DOMAIN")
+REDIRECT_RATE_LIMIT = os.getenv("REDIRECT_RATE_LIMIT", "120/minute")

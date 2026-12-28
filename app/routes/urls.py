@@ -11,17 +11,17 @@ from datetime import date, datetime, time, timedelta, timezone
 from app.models.urls import URL
 from app.redis_client import get_redis
 from app.schemas.urls import URLIn
-from fastapi import APIRouter, Depends,HTTPException, Request,Query
+from fastapi import APIRouter, Depends,HTTPException, Request,Query,BackgroundTasks
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.helpers.urls import generate_random_slug
 from app.helpers.auth import get_current_user
 from app.schemas.common import User
-from app.database import get_db
+from app.database import get_db,SessionLocal
 from ua_parser import parse_user_agent
 from redis.exceptions import RedisError
 import json
 import logging
-from config import DOMAIN
+from config import DOMAIN, REDIRECT_RATE_LIMIT
 from io import BytesIO
 import qrcode
 
@@ -71,8 +71,8 @@ def _breakdown(query, column):
 
 
 @redirect_router.get("/{slug}")
-@limiter.limit("120/minute")
-def redirect_to_page(slug:str,db:DB, request: Request,cache: Cache):
+@limiter.limit(REDIRECT_RATE_LIMIT)
+def redirect_to_page(slug:str,db:DB, request: Request,cache: Cache,tasks:BackgroundTasks):
     cache_key = f"url:{slug}"
     cached_url = None
 
@@ -100,6 +100,7 @@ def redirect_to_page(slug:str,db:DB, request: Request,cache: Cache):
         original_link = url.original_link
 
         try:
+            db.close()
             cache.set(
                 cache_key,
                 json.dumps({
@@ -116,15 +117,7 @@ def redirect_to_page(slug:str,db:DB, request: Request,cache: Cache):
         or "Unknown"
     )
     user_agent = request.headers.get("user-agent","")
-    parsed = parse_user_agent(user_agent)
-    browser = parsed.family if parsed else "Unknown"
-    click = Click(url_id = url_id,origin_country = country_code,browser = browser)
-    db.add(click)
-    try:
-        db.commit()
-    except SQLAlchemyError as exc:
-        db.rollback()
-        logger.error("Click write failed for URL %s (%s)", url_id, type(exc).__name__)
+    tasks.add_task(save_analytics,url_id,country_code,user_agent)
 
 
     return RedirectResponse(
@@ -132,6 +125,24 @@ def redirect_to_page(slug:str,db:DB, request: Request,cache: Cache):
         status_code=302,
         headers={"Cache-Control":"no-store"}
     )
+
+def save_analytics(url_id,country_code,user_agent):
+    parsed = parse_user_agent(user_agent)
+    browser = parsed.family if parsed else "Unknown"
+    with SessionLocal() as db:
+        try:
+            click = Click(
+                url_id = url_id,
+                origin_country = country_code,
+                browser = browser
+            )
+            db.add(click)
+            db.commit()
+        except SQLAlchemyError:
+            db.rollback()
+            logger.exception(
+                "Click write failed for %s",url_id
+            )
     
 
 

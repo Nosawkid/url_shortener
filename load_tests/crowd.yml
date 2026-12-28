@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: disposable
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 1s
+      retries: 30
+  redis:
+    image: redis:8-alpine
+  api:
+    image: urishortener-api:latest
+    volumes:
+      - ../app:/app/app:ro
+      - ../config.py:/app/config.py:ro
+      - ../migrations:/app/migrations:ro
+    environment:
+      DATABASE_URL: postgresql://postgres:disposable@db:5432/postgres
+      REDIS_URL: redis://redis:6379/0
+      REDIRECT_RATE_LIMIT: 30000/minute
+    ports: ["127.0.0.1:18081:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
